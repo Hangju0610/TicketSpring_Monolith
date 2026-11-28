@@ -1,0 +1,29 @@
+# 로컬 개발용 설정입니다. Spring 실행 시에도 같은 DB_USERNAME, DB_PASSWORD를 사용하세요.
+# 계정 및 DB 생성 설정은 데이터 볼륨을 처음 초기화할 때만 적용됩니다.
+services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MYSQL_DATABASE: ticket
+      MYSQL_USER: ${DB_USERNAME:-ticket}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-ticket_local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ticket_root_local}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP -h 127.0.0.1 -u "$${MYSQL_USER}" "$${MYSQL_DATABASE}" -e "SELECT 1" > /dev/null'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql_data:
