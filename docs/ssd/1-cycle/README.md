@@ -1,59 +1,26 @@
 # TicketSpring 시스템 설계서 · 1사이클 검토 초안
 
-[README](../README.md)의 첫 예매 흐름과 [프로젝트 목표](Goal.md)를 기준으로 한다. 한 회원이 한 번에 한 좌석을 예매하며 성공 즉시 본인 내역에 표시한다. 공연, 회차, 좌석은 미리 등록한 데이터를 사용한다.
+[README](../../../README.md)의 첫 예매 흐름과 [프로젝트 목표](../../Goal.md)를 기준으로 한다. 한 회원이 한 번에 한 좌석을 예매하며 성공 즉시 본인 내역에 표시한다. 공연, 회차, 좌석은 미리 등록한 데이터를 사용한다.
+
+## 도메인 모델
+
+회원은 공연을 고른 뒤 특정 회차의 **회차 좌석**을 예매한다. 같은 공연의 토요일 A-1과 일요일 A-1은 독립된 예매 대상이다. [도메인 용어집](../../../CONTEXT.md) · [도메인 관계도](diagrams/domain-model.md)
+
+- 좌석을 선택하는 동안에는 누구도 그 좌석을 점유하지 않는다. 두 회원이 같은 좌석을 선택한 뒤 한 회원이 먼저 예매를 완료하면, 다음 회원의 예매 요청은 거절된다.
+- 예매 한 건은 회원 한 명과 회차 좌석 하나를 연결한다. 회차 좌석 하나에 동시에 유효한 활성 예매는 최대 한 건이다.
+- 예매를 삭제하면 점유가 끝난다. 같은 좌석이 다시 예매되면 이전 예매와 새 예매는 서로 다른 기록이다. 반대로 공연이 삭제되면 신규 예매는 종료되지만 기존 활성 예매는 회원 내역에 남는다.
 
 ## 데이터 모델
 
 MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 소프트 삭제를 사용한다. 공통 열 `deleted_at DATETIME NULL DEFAULT NULL`이 NULL이면 활성 상태이며, 삭제 시 해당 행에 UTC 시각을 기록한다. 나머지 열은 NOT NULL이고 각 테이블의 id는 BIGINT AUTO_INCREMENT 기본 키다. 외래 키의 자료형은 BIGINT다. DATETIME은 UTC로 저장하고 API에서는 오프셋을 포함한 ISO 8601 문자열로 제공한다.
 
-```mermaid
-erDiagram
-    performances ||..o{ showtimes : "회차 편성"
-    showtimes ||..o{ showtime_seats : "좌석 배정"
-    members ||..o{ reservations : "예매"
-    showtime_seats ||..o{ reservations : "예매 대상"
-
-    members {
-        BIGINT id PK
-        VARCHAR(255) email UK
-        VARCHAR(255) password
-        VARCHAR(255) name
-        DATETIME created_at
-        DATETIME updated_at
-        DATETIME deleted_at "NULL 허용"
-    }
-    performances {
-        BIGINT id PK
-        VARCHAR(255) title
-        TEXT description
-        DATETIME deleted_at "NULL 허용"
-    }
-    showtimes {
-        BIGINT id PK
-        BIGINT performance_id FK
-        DATETIME starts_at
-        DATETIME deleted_at "NULL 허용"
-    }
-    showtime_seats {
-        BIGINT id PK
-        BIGINT showtime_id FK
-        VARCHAR(64) label
-        DATETIME deleted_at "NULL 허용"
-    }
-    reservations {
-        BIGINT id PK
-        BIGINT member_id FK
-        BIGINT showtime_seat_id FK
-        DATETIME created_at
-        DATETIME deleted_at "NULL 허용"
-    }
-```
+[DB 스키마 다이어그램](diagrams/db-schema.md)
 
 관계선은 1사이클 DB의 제약을 나타낸다. 좌석당 활성 예매는 업무상 최대 한 건이지만, 현재 설계에서 reservations.showtime_seat_id에는 일반 인덱스만 있어 DB는 여러 건을 허용한다.
 
 | 테이블 | 공통 열(id, deleted_at) 외의 열 | 관계와 제약 |
 |---|---|---|
-| members | email VARCHAR(255), password VARCHAR(255), name VARCHAR(255), created_at DATETIME, updated_at DATETIME | email UNIQUE. 기존 [Member 엔티티](../src/main/java/com/TicketSpring_Monolith/member/Member.java)의 password에는 비밀번호 해시를 저장한다. |
+| members | email VARCHAR(255), password VARCHAR(255), name VARCHAR(255), created_at DATETIME, updated_at DATETIME | email UNIQUE. 기존 [Member 엔티티](../../../src/main/java/com/TicketSpring_Monolith/member/Member.java)의 password에는 비밀번호 해시를 저장한다. |
 | performances | title VARCHAR(255), description TEXT | 공연 한 건에 여러 회차가 속한다. |
 | showtimes | performance_id BIGINT, starts_at DATETIME | performance_id → performances.id. 회차 목록 조회용 INDEX(performance_id, starts_at). |
 | showtime_seats | showtime_id BIGINT, label VARCHAR(64) | showtime_id → showtimes.id. UNIQUE(showtime_id, label). 같은 좌석명도 회차가 다르면 독립적으로 판매한다. |
