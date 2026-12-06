@@ -4,8 +4,8 @@
 erDiagram
     performances ||..o{ showtimes : "회차 편성"
     showtimes ||..o{ showtime_seats : "좌석 배정"
-    members ||..o{ reservations : "예매"
-    showtime_seats ||..o{ reservations : "예매 대상"
+    reservations }o..|| members : "예매자 참조"
+    reservations }o..|| showtime_seats : "예매한 좌석 참조"
 
     members {
         BIGINT id PK
@@ -42,3 +42,5 @@ erDiagram
         DATETIME deleted_at "NULL 허용"
     }
 ```
+
+예매의 두 참조는 reservations.member_id와 reservations.showtime_seat_id에 저장한다. 회차와 공연은 해당 좌석의 showtime_id와 회차의 performance_id를 따라 조회한다. 관계선의 예매 건수에는 소프트 삭제된 기록도 포함된다.
