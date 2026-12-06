@@ -6,6 +6,46 @@
 
 MySQL 8.4와 InnoDB를 사용한다. 아래 열은 모두 NOT NULL이고 각 테이블의 id는 BIGINT AUTO_INCREMENT 기본 키다. 외래 키의 자료형은 BIGINT다. DATETIME은 UTC로 저장하고 API에서는 오프셋을 포함한 ISO 8601 문자열로 제공한다.
 
+```mermaid
+erDiagram
+    performances ||..o{ showtimes : "회차 편성"
+    showtimes ||..o{ showtime_seats : "좌석 배정"
+    members ||..o{ reservations : "예매"
+    showtime_seats ||..o{ reservations : "예매 대상"
+
+    members {
+        BIGINT id PK
+        VARCHAR(255) email UK
+        VARCHAR(255) password
+        VARCHAR(255) name
+        DATETIME created_at
+        DATETIME updated_at
+    }
+    performances {
+        BIGINT id PK
+        VARCHAR(255) title
+        TEXT description
+    }
+    showtimes {
+        BIGINT id PK
+        BIGINT performance_id FK
+        DATETIME starts_at
+    }
+    showtime_seats {
+        BIGINT id PK
+        BIGINT showtime_id FK
+        VARCHAR(64) label
+    }
+    reservations {
+        BIGINT id PK
+        BIGINT member_id FK
+        BIGINT showtime_seat_id FK
+        DATETIME created_at
+    }
+```
+
+관계선은 1사이클 DB의 제약을 나타낸다. 좌석당 예매는 업무상 최대 한 건이지만, 현재 설계에서 reservations.showtime_seat_id에는 일반 인덱스만 있어 DB는 여러 건을 허용한다.
+
 | 테이블 | id 외의 열 | 관계와 제약 |
 |---|---|---|
 | members | email VARCHAR(255), password VARCHAR(255), name VARCHAR(255), created_at DATETIME, updated_at DATETIME | email UNIQUE. 기존 [Member 엔티티](../src/main/java/com/TicketSpring_Monolith/member/Member.java)의 password에는 비밀번호 해시를 저장한다. |
