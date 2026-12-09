@@ -10,7 +10,7 @@ classDiagram
     Performance "1" *-- "0..*" Showtime : 편성
     Showtime "1" *-- "0..*" ShowtimeSeat : 배정
     Reservation "0..*" --> "1" Member : 예매자
-    Reservation "0..1" --> "1" ShowtimeSeat : 예매한 좌석
+    Reservation "0..*" --> "1" ShowtimeSeat : 예매한 좌석
 ```
 
-회차 좌석 하나에 예매는 최대 한 건이다. 같은 공연의 토요일 A-1과 일요일 A-1은 서로 다른 회차 좌석이므로 각각 예매할 수 있다.
+회차 좌석 하나에 유효한 예매는 최대 한 건이다. 같은 공연의 토요일 A-1과 일요일 A-1은 서로 다른 회차 좌석이므로 각각 예매할 수 있다.
