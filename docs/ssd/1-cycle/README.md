@@ -12,9 +12,10 @@
 |---|---|
 | 회원 | 예매자를 식별한다. |
 | 예매 | 예매 한 건의 생성과 취소를 관리한다. 예매자는 회원 ID로, 예매한 자리는 회차 좌석 ID로 참조한다. |
-| 공연 | 회차를 편성하고 각 회차에 좌석을 배정한다. 회차 좌석은 예매 전부터 해당 회차에 속한다. |
+| 공연 | 회차와 시작 시각을 관리한다. |
+| 회차 좌석 | 회차 ID와 좌석명으로 자리를 구별하고 현재 점유 상태를 관리한다. |
 
-세 경계와 두 참조의 방향은 [애그리거트 다이어그램](diagrams/aggregates.md)에 표시했다.
+네 경계와 ID 참조의 방향은 [애그리거트 다이어그램](diagrams/aggregates.md)에 표시했다.
 
 ### 예매 규칙
 
@@ -23,26 +24,34 @@
 
 ## 데이터 모델
 
-MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 외래 키의 자료형도 BIGINT다. 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
+MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 외래 키의 자료형도 BIGINT다. 생성 열 active_showtime_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
 
 [DB 스키마 다이어그램](diagrams/db-schema.md)
 
-관계선은 1사이클 DB의 제약을 나타낸다. 좌석당 유효한 예매는 업무상 최대 한 건이지만, 현재 설계에서 reservations.showtime_seat_id에는 일반 인덱스만 있어 DB는 여러 건을 허용한다.
+회차 좌석 하나에는 취소 이력이 여러 건 남을 수 있다. 유효한 예매의 개수는 아래 유일 제약으로 제한한다.
 
 | 테이블 | 공통 열(id, created_at, updated_at) 외의 열 | 관계와 제약 |
 |---|---|---|
-| members | email VARCHAR(255), password VARCHAR(255), name VARCHAR(255) | email UNIQUE. 기존 [Member 엔티티](../../../src/main/java/com/TicketSpring_Monolith/member/Member.java)의 password에는 BCrypt 비밀번호 해시를 저장한다. |
+| members | email VARCHAR(255), password VARCHAR(255) | email UNIQUE. password에는 BCrypt 비밀번호 해시를 저장한다. |
 | performances | title VARCHAR(255), description TEXT | 공연 한 건에 여러 회차가 속한다. |
 | showtimes | performance_id BIGINT, starts_at DATETIME | performance_id → performances.id. 회차 목록 조회용 INDEX(performance_id, starts_at). |
-| showtime_seats | showtime_id BIGINT, label VARCHAR(64) | showtime_id → showtimes.id. UNIQUE(showtime_id, label). 같은 좌석명도 회차가 다르면 독립적으로 판매한다. |
-| reservations | member_id BIGINT, showtime_seat_id BIGINT, status VARCHAR(16) | member_id → members.id, showtime_seat_id → showtime_seats.id. INDEX(member_id, id), INDEX(showtime_seat_id). |
+| showtime_seats | showtime_id BIGINT, label VARCHAR(64), occupancy VARCHAR(16) | showtime_id → showtimes.id. UNIQUE(showtime_id, label). occupancy는 AVAILABLE(빈 좌석), OCCUPIED(점유) 중 하나이며 초기값은 AVAILABLE이다. |
+| reservations | member_id BIGINT, showtime_seat_id BIGINT, status VARCHAR(16), active_showtime_seat_id BIGINT (생성 열) | member_id → members.id, showtime_seat_id → showtime_seats.id. INDEX(member_id, id), INDEX(showtime_seat_id), UNIQUE(active_showtime_seat_id). |
 
-### 조회와 예매
+상태 열에는 각각 허용값을 제한하는 CHECK를 둔다. 예매 상태는 RESERVED와 CANCELLED를 허용한다. MySQL이 다음 식으로 생성 열을 계산한다. RESERVED인 동안만 좌석 ID에 유일 제약이 적용되고, 취소 이력은 여러 건 남는다.
 
-- 좌석 조회와 예매 요청은 회차가 시작됐거나 해당 좌석에 유효한 예매가 있는지 확인한다. 둘 중 하나라도 해당하면 available은 false이고 예매 요청에는 409를 반환한다. 예매 성공 시 트랜잭션 안에서 RESERVED(예매 완료) 상태의 새 예매 한 건을 저장하고 커밋 후 응답한다.
-- 본인 내역은 세션 회원의 예매 완료·취소됨(CANCELLED) 기록을 좌석·회차·공연과 조인해 조회한다.
+```sql
+active_showtime_seat_id BIGINT GENERATED ALWAYS AS
+    (CASE WHEN status = 'RESERVED' THEN showtime_seat_id ELSE NULL END) VIRTUAL,
+UNIQUE (active_showtime_seat_id)
+```
 
-1사이클의 중복 확인은 순차 요청을 대상으로 한다. 두 트랜잭션이 동시에 빈 좌석을 읽으면 둘 다 저장할 수 있다. 2사이클에서 잠금 또는 유일 제약을 결정하고 동시 요청으로 검증한다. 결제와 판매 시작 시각은 각각 3·4사이클에서 도입한다.
+### 조회·예매·취소
+
+- **좌석 목록**은 회차와 회차 좌석만 읽는다. 회차 시작 전이고 점유 상태가 AVAILABLE일 때만 응답의 available이 true다. 본인 예매 내역은 예매에서 좌석·회차·공연을 참조해 조회한다.
+- **예매**는 같은 트랜잭션에서 처리한다. 요청 회차와 좌석이 일치하고 시작 전이면 AVAILABLE인 좌석 한 행을 조건부로 OCCUPIED로 바꾼다. 점유에 성공한 요청만 RESERVED 예매를 추가한다. 점유 경쟁에서 지거나 유효한 예매의 유일 제약에 걸리면 409 SEAT_ALREADY_RESERVED를 반환한다.
+- **취소**는 본인의 예매 ID로 해당 행을 잠그고 현재 상태를 읽는다. 이미 CANCELLED이면 회차 시각과 관계없이 그대로 반환한다. RESERVED이면 회차 시작 전인지 확인한 뒤 같은 트랜잭션에서 그 예매를 CANCELLED로 바꾸고 해당 좌석 한 행을 OCCUPIED에서 AVAILABLE로 바꾼다.
+- 두 변경이 모두 커밋된 뒤 성공을 반환한다. 두 번째 쓰기가 실패하거나 예상한 한 행이 변경되지 않으면 트랜잭션 전체를 롤백한다. [회차 좌석 점유 상태를 저장하는 이유](../../adr/0001-seat-occupancy.md)
 
 ## HTTP API
 
@@ -50,7 +59,7 @@ MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `creat
 
 | 메서드와 경로 | 접근 | 요청 본문 예시 | 성공 상태 및 응답 본문 예시 |
 |---|---|---|---|
-| POST /members | 공개 | `{"email":"mina@example.com","password":"example-pw1!","name":"민아"}` | 201 · `{"id":1,"name":"민아"}` |
+| POST /members | 공개 | `{"email":"mina@example.com","password":"example-pw1!"}` | 201 · `{"id":1}` |
 | POST /sessions | 공개 | `{"email":"mina@example.com","password":"example-pw1!"}` | 204 · 빈 본문, Set-Cookie로 세션 발급 |
 | DELETE /sessions/current | 회원 | 없음 | 204 · 세션 무효화 |
 | GET /performances | 공개 | 없음 | 200 · `[{"id":10,"title":"봄 콘서트"}]` |
@@ -95,6 +104,19 @@ seatId는 showtime_seats.id다. 목록에 결과가 없으면 200과 빈 배열�
 8. 첫 회원이 회차 시작 전에 취소하고 응답을 받지 못한 상황을 재현한다. 좌석이 다시 예매 가능하고 두 번째 회원이 같은 좌석을 새로 예매하면 201이다.
 9. 첫 회원이 원래 예매 ID로 시작 전과 시작 후에 각각 취소를 재요청한다. 두 응답 모두 200과 CANCELLED다. 첫 회원 내역에는 취소 기록이 남고 두 번째 회원의 새 예매는 RESERVED로 유지된다. 여러 건은 예매 최신순으로 표시한다.
 10. 회차 시작 시각부터 신규 예매와 RESERVED 건의 최초 취소는 409다. 로그아웃 후 이전 세션으로 본인 예매 조회나 취소를 요청하면 401이다.
+
+### 동시 예매와 재요청의 DB 검증
+
+시작 전 회차의 빈 A-1에 두 회원이 별도 세션과 트랜잭션으로 동시에 예매 요청을 보낸다. 각 단계의 응답을 받은 뒤 별도 트랜잭션에서 같은 회차 좌석 ID로 두 테이블을 읽어 아래 값을 확인한다.
+
+| 단계 | 기대 응답 | 좌석 점유 | 해당 좌석의 예매 기록 |
+|---|---|---|---|
+| 동시 예매 | 201 한 건, 409 SEAT_ALREADY_RESERVED 한 건 | OCCUPIED | 성공 회원의 RESERVED 한 건 |
+| 성공 회원이 최초 취소 | 200 CANCELLED | AVAILABLE | 최초 예매 CANCELLED 한 건, RESERVED 0건 |
+| 다른 회원이 재예매 | 201 | OCCUPIED | 최초 예매 CANCELLED, 새 예매 RESERVED |
+| 최초 예매 ID로 취소 재전송 | 200 CANCELLED | OCCUPIED | 두 예매의 ID·회원·상태 모두 직전 단계와 동일 |
+
+좌석 점유 직후 예매 저장이 실패하는 경우에도 확인한다. 롤백 후 좌석은 AVAILABLE이고 새 예매 기록은 없어야 한다.
 
 ### 가입 비밀번호 경계값
 

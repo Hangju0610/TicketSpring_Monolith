@@ -8,7 +8,7 @@ classDiagram
     class ShowtimeSeat["회차 좌석"]
     class Reservation["예매"]
     Performance "1" *-- "0..*" Showtime : 편성
-    Showtime "1" *-- "0..*" ShowtimeSeat : 배정
+    ShowtimeSeat "0..*" --> "1" Showtime : 소속 회차
     Reservation "0..*" --> "1" Member : 예매자
     Reservation "0..*" --> "1" ShowtimeSeat : 예매한 좌석
 ```
