@@ -13,7 +13,8 @@ public class Showtime {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "performance_id", nullable = false)
+    @JoinColumn(name = "performance_id", nullable = false,
+            foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
     private Performance performance;
 
     @Column(name = "starts_at", nullable = false, columnDefinition = "datetime(6)")

@@ -24,7 +24,7 @@
 
 ## 데이터 모델
 
-MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 외래 키의 자료형도 BIGINT다. 생성 열 active_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
+MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 참조 ID의 자료형도 BIGINT다. 표의 화살표는 논리적 참조를 나타내며 물리 FK 제약은 생성하지 않는다. 생성 열 active_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
 
 [DB 스키마 다이어그램](diagrams/db-schema.md)
 
