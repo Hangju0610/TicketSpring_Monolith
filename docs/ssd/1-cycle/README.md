@@ -4,54 +4,54 @@
 
 ## 도메인 모델
 
-회원은 공연을 고른 뒤 특정 회차의 **회차 좌석**을 예매한다. 같은 공연의 토요일 A-1과 일요일 A-1은 독립된 예매 대상이다. [도메인 용어집](../../../CONTEXT.md) · [도메인 관계도](diagrams/domain-model.md)
+회원은 공연을 고른 뒤 특정 회차의 **좌석**을 예매한다. 같은 공연의 토요일 A-1과 일요일 A-1은 독립된 예매 대상이다. [도메인 용어집](../../../CONTEXT.md) · [도메인 관계도](diagrams/domain-model.md)
 
 ### 애그리거트 경계
 
 | 루트 | 책임과 참조 |
 |---|---|
 | 회원 | 예매자를 식별한다. |
-| 예매 | 예매 한 건의 생성과 취소를 관리한다. 예매자는 회원 ID로, 예매한 자리는 회차 좌석 ID로 참조한다. |
+| 예매 | 예매 한 건의 생성과 취소를 관리한다. 예매자는 회원 ID로, 예매한 자리는 좌석 ID로 참조한다. |
 | 공연 | 회차와 시작 시각을 관리한다. |
-| 회차 좌석 | 회차 ID와 좌석명으로 자리를 구별하고 현재 점유 상태를 관리한다. |
+| 좌석 | 회차 ID와 좌석명으로 자리를 구별하고 현재 점유 상태를 관리한다. |
 
 네 경계와 ID 참조의 방향은 [애그리거트 다이어그램](diagrams/aggregates.md)에 표시했다.
 
 ### 예매 규칙
 
 - 좌석을 선택하는 동안에는 누구도 그 좌석을 점유하지 않는다. 두 회원이 같은 좌석을 선택한 뒤 한 회원이 먼저 예매를 완료하면, 다음 회원의 예매 요청은 거절된다.
-- 예매 한 건은 회원 한 명과 회차 좌석 하나를 연결한다. 회차 좌석 하나에 유효한 예매는 최대 한 건이다.
+- 예매 한 건은 회원 한 명과 좌석 하나를 연결한다. 좌석 하나에 유효한 예매는 최대 한 건이다.
 
 ## 데이터 모델
 
-MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 외래 키의 자료형도 BIGINT다. 생성 열 active_showtime_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
+MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 외래 키의 자료형도 BIGINT다. 생성 열 active_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
 
 [DB 스키마 다이어그램](diagrams/db-schema.md)
 
-회차 좌석 하나에는 취소 이력이 여러 건 남을 수 있다. 유효한 예매의 개수는 아래 유일 제약으로 제한한다.
+좌석 하나에는 취소 이력이 여러 건 남을 수 있다. 유효한 예매의 개수는 아래 유일 제약으로 제한한다.
 
 | 테이블 | 공통 열(id, created_at, updated_at) 외의 열 | 관계와 제약 |
 |---|---|---|
 | members | email VARCHAR(255), password VARCHAR(255) | email UNIQUE. password에는 BCrypt 비밀번호 해시를 저장한다. |
 | performances | title VARCHAR(255), description TEXT | 공연 한 건에 여러 회차가 속한다. |
 | showtimes | performance_id BIGINT, starts_at DATETIME | performance_id → performances.id. 회차 목록 조회용 INDEX(performance_id, starts_at). |
-| showtime_seats | showtime_id BIGINT, label VARCHAR(64), occupancy VARCHAR(16) | showtime_id → showtimes.id. UNIQUE(showtime_id, label). occupancy는 AVAILABLE(빈 좌석), OCCUPIED(점유) 중 하나이며 초기값은 AVAILABLE이다. |
-| reservations | member_id BIGINT, showtime_seat_id BIGINT, status VARCHAR(16), active_showtime_seat_id BIGINT (생성 열) | member_id → members.id, showtime_seat_id → showtime_seats.id. INDEX(member_id, id), INDEX(showtime_seat_id), UNIQUE(active_showtime_seat_id). |
+| seats | showtime_id BIGINT, label VARCHAR(64), occupancy VARCHAR(16) | showtime_id → showtimes.id. UNIQUE(showtime_id, label). occupancy는 AVAILABLE(빈 좌석), OCCUPIED(점유) 중 하나이며 초기값은 AVAILABLE이다. |
+| reservations | member_id BIGINT, seat_id BIGINT, status VARCHAR(16), active_seat_id BIGINT (생성 열) | member_id → members.id, seat_id → seats.id. INDEX(member_id, id), INDEX(seat_id), UNIQUE(active_seat_id). |
 
 상태 열에는 각각 허용값을 제한하는 CHECK를 둔다. 예매 상태는 RESERVED와 CANCELLED를 허용한다. MySQL이 다음 식으로 생성 열을 계산한다. RESERVED인 동안만 좌석 ID에 유일 제약이 적용되고, 취소 이력은 여러 건 남는다.
 
 ```sql
-active_showtime_seat_id BIGINT GENERATED ALWAYS AS
-    (CASE WHEN status = 'RESERVED' THEN showtime_seat_id ELSE NULL END) VIRTUAL,
-UNIQUE (active_showtime_seat_id)
+active_seat_id BIGINT GENERATED ALWAYS AS
+    (CASE WHEN status = 'RESERVED' THEN seat_id ELSE NULL END) VIRTUAL,
+UNIQUE (active_seat_id)
 ```
 
 ### 조회·예매·취소
 
-- **좌석 목록**은 회차와 회차 좌석만 읽는다. 회차 시작 전이고 점유 상태가 AVAILABLE일 때만 응답의 available이 true다. 본인 예매 내역은 예매에서 좌석·회차·공연을 참조해 조회한다.
+- **좌석 목록**은 회차와 좌석만 읽는다. 회차 시작 전이고 점유 상태가 AVAILABLE일 때만 응답의 available이 true다. 본인 예매 내역은 예매에서 좌석·회차·공연을 참조해 조회한다.
 - **예매**는 같은 트랜잭션에서 처리한다. 요청 회차와 좌석이 일치하고 시작 전이면 AVAILABLE인 좌석 한 행을 조건부로 OCCUPIED로 바꾼다. 점유에 성공한 요청만 RESERVED 예매를 추가한다. 점유 경쟁에서 지거나 유효한 예매의 유일 제약에 걸리면 409 SEAT_ALREADY_RESERVED를 반환한다.
 - **취소**는 본인의 예매 ID로 해당 행을 잠그고 현재 상태를 읽는다. 이미 CANCELLED이면 회차 시각과 관계없이 그대로 반환한다. RESERVED이면 회차 시작 전인지 확인한 뒤 같은 트랜잭션에서 그 예매를 CANCELLED로 바꾸고 해당 좌석 한 행을 OCCUPIED에서 AVAILABLE로 바꾼다.
-- 두 변경이 모두 커밋된 뒤 성공을 반환한다. 두 번째 쓰기가 실패하거나 예상한 한 행이 변경되지 않으면 트랜잭션 전체를 롤백한다. [회차 좌석 점유 상태를 저장하는 이유](../../adr/0001-seat-occupancy.md)
+- 두 변경이 모두 커밋된 뒤 성공을 반환한다. 두 번째 쓰기가 실패하거나 예상한 한 행이 변경되지 않으면 트랜잭션 전체를 롤백한다. [좌석 점유 상태를 저장하는 이유](../../adr/0001-seat-occupancy.md)
 
 ## HTTP API
 
@@ -70,7 +70,7 @@ UNIQUE (active_showtime_seat_id)
 | PUT /me/reservations/{reservationId}/cancellation | 회원 | 없음 | 200 · `{"id":40,"status":"CANCELLED"}` |
 | GET /me/reservations | 회원 | 없음 | 200 · `[{"id":40,"status":"RESERVED","performance":{"id":10,"title":"봄 콘서트"},"showtime":{"id":20,"startsAt":"2027-03-06T10:00:00Z"},"seat":{"id":31,"label":"A-1"}}]` |
 
-seatId는 showtime_seats.id다. 목록에 결과가 없으면 200과 빈 배열을 반환한다. 좌석 목록은 좌석 ID 오름차순, 본인 내역은 예매 ID 내림차순으로 반환한다.
+seatId는 seats.id다. 목록에 결과가 없으면 200과 빈 배열을 반환한다. 좌석 목록은 좌석 ID 오름차순, 본인 내역은 예매 ID 내림차순으로 반환한다.
 
 가입 비밀번호의 문자 수는 유니코드 코드 포인트 기준으로 계산한다. 8자와 24자는 모두 허용하며 BCrypt 해싱 전에 UTF-8 바이트 길이도 확인한다.
 
@@ -107,7 +107,7 @@ seatId는 showtime_seats.id다. 목록에 결과가 없으면 200과 빈 배열�
 
 ### 동시 예매와 재요청의 DB 검증
 
-시작 전 회차의 빈 A-1에 두 회원이 별도 세션과 트랜잭션으로 동시에 예매 요청을 보낸다. 각 단계의 응답을 받은 뒤 별도 트랜잭션에서 같은 회차 좌석 ID로 두 테이블을 읽어 아래 값을 확인한다.
+시작 전 회차의 빈 A-1에 두 회원이 별도 세션과 트랜잭션으로 동시에 예매 요청을 보낸다. 각 단계의 응답을 받은 뒤 별도 트랜잭션에서 같은 좌석 ID로 두 테이블을 읽어 아래 값을 확인한다.
 
 | 단계 | 기대 응답 | 좌석 점유 | 해당 좌석의 예매 기록 |
 |---|---|---|---|

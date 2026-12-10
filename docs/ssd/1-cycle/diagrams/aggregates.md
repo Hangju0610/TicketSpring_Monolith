@@ -13,10 +13,10 @@ flowchart LR
     subgraph performances["공연 애그리거트"]
         P["공연 (루트)"] --> T["회차"]
     end
-    subgraph seats["회차 좌석 애그리거트"]
-        S["회차 좌석 (루트)"]
+    subgraph seats["좌석 애그리거트"]
+        S["좌석 (루트)"]
     end
     S -.->|회차 ID| T
     R -.->|예매자 · 회원 ID| M
-    R -.->|예매한 좌석 · 회차 좌석 ID| S
+    R -.->|예매한 좌석 · 좌석 ID| S
 ```
