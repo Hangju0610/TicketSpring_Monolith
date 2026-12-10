@@ -1,26 +1,21 @@
-package com.TicketSpring_Monolith.member;
+package com.TicketSpring_Monolith.seats;
 
 import jakarta.persistence.*;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "members")
-public class Member {
-
+@Table(name = "seats")
+public class Seat {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
-    private String email;
+    @Column
+    private Long refShowtimeId;
 
     @Column(nullable = false)
-    private String password;
-
-    @Column(nullable = false)
-    private String name;
+    private String label;
 
     @Column(nullable = false)
     private Instant createdAt;
