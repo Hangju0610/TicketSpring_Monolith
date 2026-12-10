@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1사이클 도메인 관계도</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+<main class="frame"><h1>1사이클 도메인 관계도</h1><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 216" style="min-width:1024px;width:100%" role="img" aria-labelledby="domain-model-title domain-model-desc">
+<title id="domain-model-title">1사이클 도메인 관계도</title><desc id="domain-model-desc">좌석 하나에 유효한 예매는 최대 한 건이다. 같은 공연의 토요일 A-1과 일요일 A-1은 서로 다른 좌석이므로 각각 예매할 수 있다.</desc>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4f5d75"/></marker></defs>
+<line x1="134" y1="112" x2="224" y2="112" stroke="#4f5d75" stroke-width="2"/>
+<polygon points="120,112 127,107 134,112 127,117" fill="#4f5d75"/>
+<text x="172" y="94" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">편성</text>
+<text x="128" y="136" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">1</text>
+<text x="216" y="136" text-anchor="end" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">0..*</text>
+<line x1="432" y1="112" x2="328" y2="112" stroke="#4f5d75" stroke-width="2" marker-end="url(#tip)"/>
+<text x="380" y="94" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">소속 회차</text>
+<text x="336" y="136" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">1</text>
+<text x="424" y="136" text-anchor="end" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">0..*</text>
+<line x1="640" y1="112" x2="536" y2="112" stroke="#4f5d75" stroke-width="2" marker-end="url(#tip)"/>
+<text x="588" y="94" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">예매한 좌석</text>
+<text x="544" y="136" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">1</text>
+<text x="632" y="136" text-anchor="end" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">0..*</text>
+<line x1="744" y1="112" x2="848" y2="112" stroke="#4f5d75" stroke-width="2" marker-end="url(#tip)"/>
+<text x="796" y="94" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">예매자</text>
+<text x="752" y="136" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">0..*</text>
+<text x="840" y="136" text-anchor="end" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">1</text>
+<rect x="16" y="80" width="104" height="64" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="68" y="119" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="20" fill="#2d3142">공연</text>
+<rect x="224" y="80" width="104" height="64" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="276" y="119" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="20" fill="#2d3142">회차</text>
+<rect x="432" y="80" width="104" height="64" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="484" y="119" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="20" fill="#2d3142">좌석</text>
+<rect x="640" y="80" width="104" height="64" rx="4" fill="#fbefe9" stroke="#bf4520"/>
+<text x="692" y="119" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="20" fill="#2d3142">예매</text>
+<rect x="848" y="80" width="104" height="64" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="900" y="119" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="20" fill="#2d3142">회원</text></svg></div><p>좌석 하나에 유효한 예매는 최대 한 건이다. 같은 공연의 토요일 A-1과 일요일 A-1은 서로 다른 좌석이므로 각각 예매할 수 있다.</p></main>
+</body>
+</html>

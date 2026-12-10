@@ -4,7 +4,7 @@
 
 ## 도메인 모델
 
-회원은 공연을 고른 뒤 특정 회차의 **좌석**을 예매한다. 같은 공연의 토요일 A-1과 일요일 A-1은 독립된 예매 대상이다. [도메인 용어집](../../../CONTEXT.md) · [도메인 관계도](diagrams/domain-model.md)
+회원은 공연을 고른 뒤 특정 회차의 **좌석**을 예매한다. 같은 공연의 토요일 A-1과 일요일 A-1은 독립된 예매 대상이다. [도메인 용어집](../../../CONTEXT.md) · [도메인 관계도](diagrams/domain-model.md) · [HTML 보기](diagrams/domain-model.html)
 
 ### 애그리거트 경계
 
@@ -15,7 +15,7 @@
 | 공연 | 회차와 시작 시각을 관리한다. |
 | 좌석 | 회차 ID와 좌석명으로 자리를 구별하고 현재 점유 상태를 관리한다. |
 
-네 경계와 ID 참조의 방향은 [애그리거트 다이어그램](diagrams/aggregates.md)에 표시했다.
+네 경계와 ID 참조의 방향은 [애그리거트 다이어그램](diagrams/aggregates.md) · [HTML 보기](diagrams/aggregates.html)에 표시했다.
 
 ### 예매 규칙
 
@@ -26,7 +26,7 @@
 
 MySQL 8.4와 InnoDB를 사용한다. 모든 테이블은 공통 열 `id`, `created_at`, `updated_at`을 가진다. id는 BIGINT AUTO_INCREMENT 기본 키이고 참조 ID의 자료형도 BIGINT다. 표의 화살표는 논리적 참조를 나타내며 물리 FK 제약은 생성하지 않는다. 생성 열 active_seat_id를 제외한 모든 열은 NOT NULL이다. DATETIME은 UTC로 저장하고 API에서는 UTC를 나타내는 `Z`를 붙인 ISO 8601 문자열로 제공한다.
 
-[DB 스키마 다이어그램](diagrams/db-schema.md)
+[DB 스키마 다이어그램](diagrams/db-schema.md) · [HTML 보기](diagrams/db-schema.html)
 
 좌석 하나에는 취소 이력이 여러 건 남을 수 있다. 유효한 예매의 개수는 아래 유일 제약으로 제한한다.
 

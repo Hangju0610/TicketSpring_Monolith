@@ -1,5 +1,7 @@
 # 1사이클 도메인 관계도
 
+[새 다이어그램 열기 (HTML)](domain-model.html)
+
 ```mermaid
 classDiagram
     class member["회원"]

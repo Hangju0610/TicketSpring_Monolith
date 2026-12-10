@@ -1,5 +1,7 @@
 # 1사이클 DB 스키마
 
+[새 다이어그램 열기 (HTML)](db-schema.html)
+
 ```mermaid
 erDiagram
     performances ||..o{ showtimes : "회차 편성"
