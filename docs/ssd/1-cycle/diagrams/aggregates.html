@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1사이클 애그리거트</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+<main class="frame"><h1>1사이클 애그리거트</h1><div class="diagram-container">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 360" style="min-width:1024px;width:100%" role="img" aria-labelledby="aggregates-title aggregates-desc">
+<title id="aggregates-title">1사이클 애그리거트</title><desc id="aggregates-desc">각 상자는 하나의 애그리거트다. 실선은 공연 내부의 소속 관계이고, 점선은 애그리거트 사이의 ID 참조다.</desc>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4f5d75"/></marker></defs>
+<rect x="16" y="28" width="248" height="280" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="28" y="52" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">공연 애그리거트</text>
+<rect x="392" y="168" width="144" height="140" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="404" y="192" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">좌석 애그리거트</text>
+<rect x="688" y="168" width="144" height="140" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="700" y="192" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">예매 애그리거트</text>
+<rect x="688" y="8" width="144" height="100" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="700" y="32" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">회원 애그리거트</text>
+<line x1="140" y1="124" x2="140" y2="220" stroke="#4f5d75" stroke-width="2" marker-end="url(#tip)"/>
+<line x1="408" y1="244" x2="216" y2="244" stroke="#4f5d75" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<text x="316" y="232" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">회차 ID</text>
+<line x1="704" y1="244" x2="520" y2="244" stroke="#4f5d75" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<text x="612" y="232" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">예매한 좌석 · 좌석 ID</text>
+<path d="M816 244 H952 V68 H816" fill="none" stroke="#4f5d75" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tip)"/>
+<text x="840" y="144" text-anchor="start" font-family="Geist, system-ui, sans-serif" font-size="14" fill="#2d3142">예매자 · 회원 ID</text>
+<rect x="64" y="76" width="152" height="48" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="140" y="106" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="16" fill="#2d3142">공연 (루트)</text>
+<rect x="64" y="220" width="152" height="48" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="140" y="250" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="16" fill="#2d3142">회차</text>
+<rect x="408" y="220" width="112" height="48" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="464" y="250" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="16" fill="#2d3142">좌석 (루트)</text>
+<rect x="704" y="220" width="112" height="48" rx="4" fill="#fbefe9" stroke="#bf4520"/>
+<text x="760" y="250" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="16" fill="#2d3142">예매 (루트)</text>
+<rect x="704" y="44" width="112" height="48" rx="4" fill="#f5f5f5" stroke="#4f5d75"/>
+<text x="760" y="74" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-size="16" fill="#2d3142">회원 (루트)</text></svg></div><p>각 상자는 하나의 애그리거트다. 실선은 공연 내부의 소속 관계이고, 점선은 애그리거트 사이의 ID 참조다.</p></main>
+</body>
+</html>
